@@ -16,6 +16,11 @@ import errno
 import textwrap
 import threading
 
+try:
+    import ssl
+except ImportError:
+    ssl = None
+
 import unittest
 import unittest.mock as mock
 from test import support, mock_socket
@@ -1333,6 +1338,45 @@ class SMTPSimTests(unittest.TestCase):
             smtp.sendmail('John@foo.org', ['Sally@foo.org'], 'test message')
         self.assertIsNone(smtp.sock)
         self.assertEqual(self.serv._SMTPchannel.rcpt_count, 0)
+
+    # gh-43311: an ssl.SSLError while reading the RSET reply that sendmail
+    # sends after a DATA error must not mask the original SMTPDataError.
+    @unittest.skipUnless(ssl, 'test requires ssl')
+    def test_data_error_not_masked_by_rset_SSLError(self):
+        class MySimSMTPChannel(SimSMTPChannel):
+            def found_terminator(self):
+                if self.smtp_state == self.DATA:
+                    self.push('554 Transaction failed')
+                else:
+                    super().found_terminator()
+
+        class SSLErrorFile:
+            # Fail the RSET reply read the way a broken TLS connection does,
+            # once the 5xx DATA reply has been read.
+            def __init__(self, wrapped):
+                self._wrapped = wrapped
+                self._raise = False
+
+            def readline(self, *args):
+                if self._raise:
+                    raise ssl.SSLError('EOF occurred in violation of protocol')
+                line = self._wrapped.readline(*args)
+                if line.startswith(b'554'):
+                    self._raise = True
+                return line
+
+            def __getattr__(self, name):
+                return getattr(self._wrapped, name)
+
+        self.serv.channel_class = MySimSMTPChannel
+        smtp = smtplib.SMTP(HOST, self.port, local_hostname='localhost',
+                            timeout=support.LOOPBACK_TIMEOUT)
+        smtp.noop()
+        smtp.file = SSLErrorFile(smtp.file)
+        with self.assertRaises(smtplib.SMTPDataError) as cm:
+            smtp.sendmail('John@foo.org', ['Sally@foo.org'], 'test message')
+        self.assertEqual(cm.exception.smtp_code, 554)
+        self.assertIsNone(smtp.sock)
 
     def test_smtputf8_NotSupportedError_if_no_server_support(self):
         smtp = smtplib.SMTP(
