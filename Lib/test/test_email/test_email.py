@@ -3000,6 +3000,24 @@ class TestIdempotent(TestEmailBase):
         self.assertIsInstance(msg1.get_payload(), str)
         eq(msg1.get_payload(), self.linesep)
 
+    def test_folded_header_value_roundtrip(self):
+        # gh-44196: a value folded entirely onto a continuation line must
+        # parse without a leading newline and round-trip under both policies.
+        source = ('To: <someone@example.com>\r\n'
+                  'Message-id:\r\n'
+                  ' <9B09D75DF5B3494BA06E6FE478CE9CC10526CFAF@mgtserver.mail.example.com>\r\n'
+                  '\r\n'
+                  'Hello.\r\n')
+        expected = '<9B09D75DF5B3494BA06E6FE478CE9CC10526CFAF@mgtserver.mail.example.com>'
+        for policy in (email.policy.compat32, email.policy.default):
+            with self.subTest(policy=policy):
+                msg = email.message_from_string(source, policy=policy)
+                self.assertEqual(str(msg['Message-id']), expected)
+                serialized = msg.as_string()
+                reparsed = email.message_from_string(serialized, policy=policy)
+                self.assertEqual(str(reparsed['Message-id']), expected)
+                self.assertEqual(reparsed.as_string(), serialized)
+
 
 
 # Test various other bits of the package's functionality
