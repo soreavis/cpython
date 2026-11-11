@@ -520,12 +520,31 @@ Additional Utility Classes and Functions
    Route attribute access on a class to __getattr__.
 
    This is a descriptor, used to define attributes that act differently when
-   accessed through an instance and through a class.  Instance access remains
-   normal, but access to an attribute through a class will be routed to the
-   class's __getattr__ method; this is done by raising AttributeError.
+   accessed through an instance and through a class.  Instance access works
+   like :class:`property`.  Access through the class raises
+   :exc:`AttributeError`, so the lookup falls back to the metaclass's
+   :meth:`~object.__getattr__` method, if it defines one.
 
    This allows one to have properties active on an instance, and have virtual
-   attributes on the class with the same name (see :class:`enum.Enum` for an example).
+   attributes on the class with the same name::
+
+      >>> from types import DynamicClassAttribute
+      >>> class Meta(type):
+      ...     def __getattr__(cls, name):
+      ...         return f'virtual {name}'
+      ...
+      >>> class Spam(metaclass=Meta):
+      ...     @DynamicClassAttribute
+      ...     def color(self):
+      ...         return 'red'
+      ...
+      >>> Spam().color
+      'red'
+      >>> Spam.color
+      'virtual color'
+
+   With a plain :class:`property`, ``Spam.color`` would return the property
+   object itself, without calling ``Meta.__getattr__``.
 
    .. versionadded:: 3.4
 
