@@ -5365,6 +5365,11 @@ written in Python, such as a mail server's external command delivery program.
    documentation for more powerful ways to manage and communicate with
    subprocesses.
 
+   .. note::
+
+      *cmd* is run in a shell. Read the :ref:`subprocess-security` section in
+      the :mod:`subprocess` documentation before using this function.
+
    .. availability:: not WASI, not Android, not iOS.
 
    .. note::
@@ -5718,6 +5723,11 @@ written in Python, such as a mail server's external command delivery program.
    On Unix, :func:`waitstatus_to_exitcode` can be used to convert the result
    (exit status) into an exit code. On Windows, the result is directly the exit
    code.
+
+   .. note::
+
+      Read the :ref:`subprocess-security` section in the :mod:`subprocess`
+      documentation before using this function.
 
    .. audit-event:: os.system command os.system
 

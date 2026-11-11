@@ -1496,8 +1496,9 @@ Legacy Shell Invocation Functions
 
 This module also provides the following legacy functions from the 2.x
 ``commands`` module. These operations implicitly invoke the system shell and
-none of the guarantees described above regarding security and exception
-handling consistency are valid for these functions.
+none of the guarantees described above regarding :ref:`security
+<subprocess-security>` and exception handling consistency are valid for these
+functions.
 
 .. function:: getstatusoutput(cmd, *, encoding=None, errors=None)
 
