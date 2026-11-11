@@ -285,6 +285,17 @@ that parses ``PATH_INFO`` to select which application to invoke for each
 request.  (E.g., using the :func:`shift_path_info` function from
 :mod:`wsgiref.util`.)
 
+.. note::
+
+   :pep:`3333` allows only ISO-8859-1 characters in ``environ`` strings.
+   The server therefore decodes the request path, including any
+   percent-encoded sequences, as ISO-8859-1.  For example, a request for
+   ``/caf%C3%A9`` (``/café`` encoded as UTF-8) gives a ``PATH_INFO`` of
+   ``'/cafÃ©'``.  The server cannot know which encoding the client used.  An
+   application that expects UTF-8 can recover the text with::
+
+      environ['PATH_INFO'].encode('iso-8859-1').decode('utf-8')
+
 
 .. function:: make_server(host, port, app, server_class=WSGIServer, handler_class=WSGIRequestHandler)
 
